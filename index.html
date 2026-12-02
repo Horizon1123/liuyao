@@ -2,9 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>六爻起卦</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap">
 <style>
@@ -58,6 +57,15 @@ h3{font-size:12px; font-weight:700; letter-spacing:.14em; color:var(--muted); ma
 .face.front{transform:translateZ(2.5px)}
 .face.back{transform:rotateX(180deg) translateZ(2.5px)}
 .face svg{width:100%; height:100%; display:block}
+.stage{touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab}
+.stage:active{cursor:grabbing}
+.cup{position:absolute; left:50%; top:100px; width:160px; height:112px; margin:-56px 0 0 -80px; opacity:0; transition:opacity .2s;
+  translate:0 0; filter:drop-shadow(0 10px 12px rgba(0,0,0,.5)); pointer-events:none}
+.cup.on{opacity:1}
+.cup svg{width:100%; height:100%; display:block}
+.hint{position:absolute; left:0; right:0; top:14px; text-align:center; font-size:12.5px; letter-spacing:.12em; color:rgba(255,255,255,.62); pointer-events:none}
+.meter{position:absolute; left:0; right:0; bottom:0; height:4px; background:rgba(255,255,255,.08); pointer-events:none}
+.meter i{display:block; height:100%; width:0; background:var(--coin-hi)}
 .slot.toss{animation:hop var(--dur) linear var(--delay,0s) both}
 .slot.toss .shadow{animation:shade var(--dur) linear var(--delay,0s) both}
 @keyframes hop{
@@ -147,9 +155,9 @@ th{color:var(--fg); font-weight:500}
   .coin-inner, .slot{transition-duration:.01s !important}
 }
 </style>
+<style>html{color-scheme:light}body{margin:0}img{max-width:100%}</style>
 </head>
 <body>
-
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <linearGradient id="coinGrad" x1="0" y1="0" x2="1" y2="1">
@@ -166,11 +174,28 @@ th{color:var(--fg); font-weight:500}
 <main class="wrap">
   <header class="top">
     <h1>六爻起卦</h1>
-    <p class="sub">三枚铜钱，掷六次成一卦</p>
+    <p class="sub">龟壳盛三枚铜钱，手摇六次成一卦</p>
   </header>
 
   <section class="card" aria-label="掷铜钱">
-    <div class="stage" id="coins" role="img" aria-label="三枚铜钱"></div>
+    <div class="stage" id="coins" role="img" aria-label="三枚铜钱和龟壳，按住来回摇动后松手掷出"><div class="cup" id="cup"><svg viewBox="0 0 160 112" aria-hidden="true">
+<defs>
+<radialGradient id="shellBody" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#B58E54"/><stop offset=".55" stop-color="#7A5A2C"/><stop offset="1" stop-color="#3C2910"/></radialGradient>
+<radialGradient id="shellShine" cx=".32" cy=".2" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="80" cy="56" rx="76" ry="52" fill="url(#shellBody)"/>
+<ellipse cx="80" cy="56" rx="76" ry="52" fill="none" stroke="#2A1B08" stroke-width="3"/>
+<ellipse cx="80" cy="56" rx="62" ry="41" fill="none" stroke="#2A1B08" stroke-opacity=".75" stroke-width="1.6"/>
+<polygon points="80,34 99,45 99,67 80,78 61,67 61,45" fill="#C9A268" fill-opacity=".28" stroke="#2A1B08" stroke-opacity=".85" stroke-width="2"/>
+<g stroke="#2A1B08" stroke-opacity=".8" stroke-width="2" stroke-linecap="round" fill="none">
+<path d="M80 34 L80 15"/><path d="M99 45 L124 32"/><path d="M99 67 L124 80"/><path d="M80 78 L80 97"/><path d="M61 67 L36 80"/><path d="M61 45 L36 32"/>
+</g>
+<g stroke="#2A1B08" stroke-opacity=".6" stroke-width="1.4" stroke-linecap="round">
+<path d="M80 15 L80 4"/><path d="M124 32 L134 24"/><path d="M124 80 L134 88"/><path d="M80 97 L80 108"/><path d="M36 80 L26 88"/><path d="M36 32 L26 24"/>
+<path d="M50 14 L58 22"/><path d="M110 14 L102 22"/><path d="M50 98 L58 90"/><path d="M110 98 L102 90"/><path d="M12 56 L22 56"/><path d="M148 56 L138 56"/>
+</g>
+<ellipse cx="80" cy="56" rx="76" ry="52" fill="url(#shellShine)"/>
+</svg></div><div class="hint" id="hint">按住铜钱，收进龟壳摇动</div><div class="meter"><i id="meterFill"></i></div></div>
     <p class="status" id="status" aria-live="polite"></p>
     <div class="actions">
       <button class="btn primary" id="btnOne" type="button">开始起卦</button>
@@ -353,6 +378,8 @@ const slots = [0,1,2].map(i => {
   $('coins').appendChild(slot);
   return slot;
 });
+const stage = $('coins'), cup = $('cup');
+stage.appendChild(cup);
 const angles = [0,0,0];
 function setCoin(i, x, z, dur, delay){
   const inner = slots[i].querySelector('.coin-inner');
@@ -363,7 +390,8 @@ function showSides(sides){
   slots.forEach((s,i)=>{
     angles[i] = sides[i] ? 180 : 0;
     setCoin(i, angles[i], 0, 0.01, 0);
-    s.style.transition = 'none'; s.style.translate = '0 0';
+    s.classList.remove('toss');
+    s.style.transition = 'none'; s.style.translate = '0 0'; s.style.scale = '1';
   });
 }
 function animateCoins(sides){
@@ -374,41 +402,173 @@ function animateCoins(sides){
     const dur = quick ? 0.01 : 1.25 + Math.random()*0.35;
     const delay = quick ? 0 : i*0.07;
     longest = Math.max(longest, dur + delay);
-    let next = angles[i] + (quick ? 0 : 360*(3 + Math.floor(Math.random()*3)));
-    if ((((next % 360) + 360) % 360) !== target) next += 180;
+    const next = Math.ceil(angles[i] / 360) * 360 + (quick ? 0 : 360*(3 + Math.floor(Math.random()*3))) + target;
     angles[i] = next;
     const z = Math.round((Math.random()*2 - 1) * 50);
     setCoin(i, next, z, dur*0.72, delay);
+    slot.style.transition = 'translate '+(dur*0.72)+'s cubic-bezier(.2,.6,.3,1) '+delay+'s, scale '+(dur*0.4)+'s ease '+delay+'s';
+    slot.style.translate = '0 0';
+    slot.style.scale = '1';
     slot.style.setProperty('--dur', dur + 's');
     slot.style.setProperty('--delay', delay + 's');
-    slot.style.setProperty('--h', (62 + Math.round(Math.random()*26)) + 'px');
+    slot.style.setProperty('--h', (50 + Math.round(Math.random()*22)) + 'px');
     slot.classList.remove('toss'); void slot.offsetWidth;
     if (!quick) slot.classList.add('toss');
   });
   return sleep(quick ? 60 : (longest + 0.15) * 1000);
 }
 
-/* ---------- actions ---------- */
-function clearAll(){ state.lines = []; state.example = false; state.when = null; }
-async function tossOnce(){
-  if (state.busy) return;
-  if (state.example || state.lines.length >= 6) clearAll();
-  state.busy = true; render();
+/* ---------- hand shaking ---------- */
+const THRESH = 450;           // 摇动累计路程（像素）达到后，松手才会掷出
+const ARR = [{x:-26,y:8},{x:26,y:8},{x:0,y:-16}];
+const sh = {cupped:false, holding:false, auto:false, sx:0, sy:0, px:0, py:0, tx:0, ty:0, ox:0, oy:0, energy:0, total:0, raf:0, last:0, pickT:0};
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const restPos = i => ({x: stage.clientWidth*XPOS[i]/100, y: stage.clientHeight - 40 - 36});
+const cupCenter = () => ({x: stage.clientWidth/2, y: 100});
+function place(i, jx, jy){
+  const c = cupCenter(), r = restPos(i);
+  slots[i].style.translate = (c.x + sh.ox + ARR[i].x + jx - r.x) + 'px ' + (c.y + sh.oy + ARR[i].y + jy - r.y) + 'px';
+}
+function setMeter(){
+  const pct = Math.min(1, sh.total / THRESH);
+  $('meterFill').style.width = (pct*100) + '%';
+  return pct;
+}
+function pickup(){
+  if (sh.cupped) return;
+  sh.cupped = true; sh.ox = sh.oy = sh.tx = sh.ty = 0; sh.total = 0; sh.energy = 0; setMeter();
+  slots.forEach((s,i)=>{
+    s.classList.remove('toss');
+    s.style.transition = 'translate .28s cubic-bezier(.3,.7,.3,1), scale .28s ease';
+    s.style.scale = '.78';
+    place(i, 0, 0);
+  });
+  sh.pickT = performance.now() + 300;
+  cup.style.transition = 'opacity .2s'; cup.style.translate = '0 0'; cup.style.rotate = '0deg';
+  cup.classList.add('on'); $('hint').hidden = true;
+  sh.last = performance.now();
+  sh.raf = requestAnimationFrame(loop);
+}
+function loop(now){
+  if (!sh.cupped) return;
+  const dt = Math.min(0.05, (now - sh.last) / 1000); sh.last = now;
+  const t = now / 1000;
+  if (sh.auto){
+    sh.tx = Math.sin(t*16) * 46; sh.ty = Math.sin(t*11 + 1) * 14;
+    sh.energy = Math.max(sh.energy, 70); sh.total = THRESH;
+  }
+  const f = Math.min(1, dt*14);
+  sh.ox += (sh.tx - sh.ox) * f; sh.oy += (sh.ty - sh.oy) * f;
+  sh.energy *= Math.pow(0.02, dt);
+  const k = Math.min(1, sh.energy / 60);
+  slots.forEach((s,i)=>{
+    angles[i] += dt * (90 + 840*k);
+    const inner = s.querySelector('.coin-inner');
+    inner.style.transition = 'none';
+    inner.style.transform = 'rotateZ('+(Math.sin(t*9 + i) * 25 * k)+'deg) rotateX('+angles[i]+'deg)';
+    if (now >= sh.pickT){
+      const jx = (Math.sin(t*37 + i*2.1) + Math.sin(t*23 + i)) * 7 * k;
+      const jy = (Math.cos(t*31 + i*1.7) + Math.sin(t*19 + i*3)) * 5 * k;
+      s.style.transition = 'none';
+      place(i, jx, jy);
+    }
+  });
+  cup.style.translate = sh.ox + 'px ' + sh.oy + 'px';
+  cup.style.rotate = (Math.sin(t*28) * 5 * k) + 'deg';
+  const pct = setMeter();
+  if (!state.busy){
+    $('status').textContent = pct >= 1 ? '够了，松手掷出' : '龟壳摇动中 ' + Math.round(pct*100) + '%';
+  }
+  sh.raf = requestAnimationFrame(loop);
+}
+function endHold(tip){
+  cancelAnimationFrame(sh.raf);
+  const ox = sh.ox, oy = sh.oy;
+  sh.cupped = false; sh.holding = false; sh.auto = false; sh.energy = 0; sh.total = 0;
+  if (tip){
+    // 龟壳倾倒：向一侧歪下去，铜钱从壳口飞出，随后淡出
+    cup.style.transition = 'translate .35s cubic-bezier(.3,.7,.3,1), rotate .35s ease, opacity .5s ease .45s';
+    cup.style.translate = (ox - 44) + 'px ' + (oy - 12) + 'px';
+    cup.style.rotate = '-42deg';
+    cup.classList.remove('on');
+  } else {
+    cup.style.transition = 'opacity .2s';
+    cup.classList.remove('on'); cup.style.translate = '0 0'; cup.style.rotate = '0deg';
+  }
+  setMeter();
+}
+function abortHold(){
+  if (!sh.cupped) return;
+  endHold();
+  slots.forEach(s => { s.style.transition = 'translate .25s ease, scale .25s ease'; s.style.translate = '0 0'; s.style.scale = '1'; });
+  $('hint').hidden = false;
+}
+async function releaseToss(){
+  endHold(true);
   const r = new Uint8Array(3); crypto.getRandomValues(r);
   const sides = [...r].map(x => x & 1);
+  try { if (navigator.vibrate) navigator.vibrate(15); } catch(e){}
   await animateCoins(sides);
   state.lines.push(mk(sides));
   if (state.lines.length === 6) state.when = new Date();
   state.busy = false; render();
 }
+
+/* ---------- actions ---------- */
+function clearAll(){ state.lines = []; state.example = false; state.when = null; }
+async function tossOnce(){
+  if (state.busy || sh.holding) return;
+  if (state.example || state.lines.length >= 6) clearAll();
+  state.busy = true; render();
+  if (!reduce()){
+    pickup();
+    await sleep(350);
+    sh.auto = true;
+    await sleep(1100);
+  }
+  await releaseToss();
+}
 async function autoAll(){
-  if (state.busy) return;
+  if (state.busy || sh.holding) return;
   if (state.example || state.lines.length >= 6) clearAll();
   while (state.lines.length < 6){ await tossOnce(); if (!reduce()) await sleep(250); }
 }
 $('btnOne').onclick = tossOnce;
 $('btnAuto').onclick = autoAll;
-$('btnReset').onclick = () => { if (state.busy) return; clearAll(); showSides([0,0,0]); render(); };
+$('btnReset').onclick = () => { if (state.busy) return; abortHold(); clearAll(); showSides([0,0,0]); render(); };
+
+stage.addEventListener('pointerdown', e => {
+  if (state.busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (!sh.cupped && (state.example || state.lines.length >= 6)){ clearAll(); render(); }
+  pickup();
+  sh.holding = true;
+  sh.px = sh.sx = e.clientX; sh.py = sh.sy = e.clientY;
+  try { stage.setPointerCapture(e.pointerId); } catch(err){}
+  e.preventDefault();
+});
+stage.addEventListener('pointermove', e => {
+  if (!sh.holding) return;
+  const dx = e.clientX - sh.px, dy = e.clientY - sh.py;
+  sh.px = e.clientX; sh.py = e.clientY;
+  const d = Math.hypot(dx, dy);
+  sh.energy += d; sh.total += d;
+  const maxX = stage.clientWidth/2 - 90;
+  sh.tx = clamp(e.clientX - sh.sx, -maxX, maxX);
+  sh.ty = clamp((e.clientY - sh.sy) * 0.6, -40, 40);
+});
+function endPointer(){
+  if (!sh.holding) return;
+  sh.holding = false;
+  sh.tx = sh.ty = 0;
+  if (sh.total >= THRESH){
+    state.busy = true; render();
+    releaseToss();
+  } else {
+    $('status').textContent = '再多摇几下（' + Math.round(sh.total / THRESH * 100) + '%），摇够了松手才会掷出';
+  }
+}
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
 
 /* ---------- render ---------- */
 function barsHTML(yang){
@@ -435,13 +595,14 @@ function render(){
 
   // status + buttons
   let st;
-  if (state.busy) st = '掷出第 ' + (n + 1 > 6 ? 6 : n + 1) + ' 爻…';
-  else if (state.example) st = '下面是一卦示例，点“开始起卦”掷出你自己的一卦';
-  else if (n === 0) st = '点“开始起卦”，掷第一爻';
-  else if (n < 6) st = '已成 ' + n + ' 爻，再掷 ' + (6 - n) + ' 次';
+  if (state.busy) st = '摇出第 ' + (n + 1 > 6 ? 6 : n + 1) + ' 爻…';
+  else if (state.example) st = '下面是一卦示例。按住铜钱收进龟壳，来回摇动，松手掷出你自己的一卦';
+  else if (n === 0) st = '按住铜钱收进龟壳，来回摇动，松手掷出第一爻';
+  else if (n < 6) st = '已成 ' + n + ' 爻，再摇 ' + (6 - n) + ' 次';
   else st = '六爻已成 · ' + state.when.toLocaleString('zh-CN', {hour12:false});
   $('status').textContent = st;
-  $('btnOne').textContent = state.example ? '开始起卦' : (n >= 6 ? '再起一卦' : (n === 0 ? '掷第一爻' : '掷第 ' + (n + 1) + ' 爻'));
+  $('btnOne').textContent = state.example ? '自动摇一次' : (n >= 6 ? '再起一卦' : (n === 0 ? '自动摇第一爻' : '自动摇第 ' + (n + 1) + ' 爻'));
+  $('hint').hidden = sh.cupped || state.busy;
   $('btnOne').disabled = $('btnAuto').disabled = $('btnReset').disabled = state.busy;
 
   renderResult();
@@ -500,17 +661,7 @@ function wrapText(g, text, x, y, maxW, lh){
 }
 async function makeShare(){
   const a = analyze(state.lines), ben = a.ben, bian = a.bian;
-  try {
-    await Promise.race([
-      Promise.all([
-        document.fonts.load('700 100px "Noto Serif SC"', ben.name + '周易通宝'),
-        document.fonts.load('500 30px "Noto Sans SC"', '动爻变卦'),
-      ]),
-      sleep(2000),
-    ]);
-  } catch (error) {
-    // The canvas font stack includes local fallbacks if a web font fails.
-  }
+  try { await document.fonts.load('700 100px "Noto Serif SC"', ben.name + '周易通宝'); await document.fonts.load('500 30px "Noto Sans SC"', '动爻变卦'); } catch(e){}
   const W = 1080, H = 1500;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
