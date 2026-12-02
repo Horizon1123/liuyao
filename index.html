@@ -500,7 +500,17 @@ function wrapText(g, text, x, y, maxW, lh){
 }
 async function makeShare(){
   const a = analyze(state.lines), ben = a.ben, bian = a.bian;
-  try { await document.fonts.load('700 100px "Noto Serif SC"', ben.name + '周易通宝'); await document.fonts.load('500 30px "Noto Sans SC"', '动爻变卦'); } catch(e){}
+  try {
+    await Promise.race([
+      Promise.all([
+        document.fonts.load('700 100px "Noto Serif SC"', ben.name + '周易通宝'),
+        document.fonts.load('500 30px "Noto Sans SC"', '动爻变卦'),
+      ]),
+      sleep(2000),
+    ]);
+  } catch (error) {
+    // The canvas font stack includes local fallbacks if a web font fails.
+  }
   const W = 1080, H = 1500;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
