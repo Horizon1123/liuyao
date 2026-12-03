@@ -234,6 +234,7 @@ th{color:var(--fg); font-weight:500}
   </section>
 
   <p class="foot">本页面仅作易学文化的学习与娱乐，不构成任何预测、判断或决策的依据。</p>
+  <p class="foot">本页面使用 Count API 统计访问次数和大致独立设备数。统计服务可能接收访问者的 IP 地址及浏览器信息；浏览器会保存用于去重的标记。</p>
 </main>
 
 <div class="modal" id="modal" hidden>
@@ -730,6 +731,22 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('modal').h
 // 初始：示例卦，铜钱停在示例最后一爻的结果上
 showSides(EXAMPLE[5].sides);
 render();
+</script>
+<script>
+// Simple counters for the small private test; the main page never waits for them.
+(() => {
+  const api = 'https://countapi.mileshilliard.com/api/v1/hit/';
+  const options = { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true };
+  const increment = key => fetch(api + key + '?t=' + Date.now() + '-' + Math.random().toString(36).slice(2), options)
+    .then(response => { if (!response.ok) throw new Error('counter unavailable'); });
+  increment('horizon1123_liuyao_20261203_3a053364e209_views').catch(() => {});
+  try {
+    const marker = 'liuyao-visitor-counted-3a053364e209';
+    if (!localStorage.getItem(marker)) {
+      increment('horizon1123_liuyao_20261203_3a053364e209_visitors').then(() => { try { localStorage.setItem(marker, '1'); } catch (_) {} }).catch(() => {});
+    }
+  } catch (_) { /* Counting is optional when storage is unavailable. */ }
+})();
 </script>
 </body>
 </html>
