@@ -247,7 +247,7 @@ var _hmt = _hmt || [];
 </main>
 
 <div class="modal" id="modal" hidden>
-  <img id="shareImg" alt="分享图">
+  <img id="shareImg" alt="六爻卦象分享图，附网页二维码">
   <p>长按图片保存，或截图分享</p>
   <button class="btn" id="btnClose" type="button">关闭</button>
 </div>
@@ -659,26 +659,76 @@ function renderResult(){
 }
 
 /* ---------- share image ---------- */
-function wrapText(g, text, x, y, maxW, lh){
+// 网页二维码，使用内置的黑白模块，生成分享图时不依赖外部图片。
+const SHARE_QR_ROWS = [
+  '11111110001101000001101111111',
+  '10000010000111111000101000001',
+  '10111010111010101010001011101',
+  '10111010111010000101001011101',
+  '10111010111011001111101011101',
+  '10000010110111111010101000001',
+  '11111110101010101010101111111',
+  '00000000101011010011100000000',
+  '10111110001010110100001111100',
+  '10100100000000001001101110001',
+  '00101010011110011000011110000',
+  '00001001000010110001111001010',
+  '10110010010010001101000001100',
+  '01000001011101101011011110001',
+  '00000111100111111110101001100',
+  '00001000111011011011001010010',
+  '01000110010010111110100101100',
+  '11010100111100001111011110101',
+  '10011010110000011100001100100',
+  '10011100101110110011011100010',
+  '10111010110010000100111110111',
+  '00000000110101101111100011111',
+  '11111110001111110011101011100',
+  '10000010100101011000100010000',
+  '10111010100100100100111110100',
+  '10111010110010001111010001111',
+  '10111010111011111100001111110',
+  '10000010000100001001110011010',
+  '11111110100111100110000000100',
+];
+function wrapText(g, text, x, y, maxW, lh, draw = true){
   let line = '';
   for (const ch of text){
     const t = line + ch;
-    if (g.measureText(t).width > maxW && line){ g.fillText(line, x, y); y += lh; line = ch; }
+    if (g.measureText(t).width > maxW && line){ if (draw) g.fillText(line, x, y); y += lh; line = ch; }
     else line = t;
   }
-  if (line){ g.fillText(line, x, y); y += lh; }
+  if (line){ if (draw) g.fillText(line, x, y); y += lh; }
   return y;
 }
 async function makeShare(){
   const a = analyze(state.lines), ben = a.ben, bian = a.bian;
   try { await document.fonts.load('700 100px "Noto Serif SC"', ben.name + '周易通宝'); await document.fonts.load('500 30px "Noto Sans SC"', '动爻变卦'); } catch(e){}
-  const W = 1080, H = 1500;
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const W = 1080, rx = 520;
+  const c = document.createElement('canvas');
   const g = c.getContext('2d');
-  const cs = getComputedStyle(document.documentElement);
-  const v = n => cs.getPropertyValue(n).trim();
   const serif = '"Noto Serif SC","Songti SC","STSong",serif';
   const sans = '"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
+  const mvIdx = a.moving.map((m,i)=>m?i:-1).filter(i=>i>=0);
+  const movingTexts = mvIdx.map(i => {
+    const nm = yaoName(i, a.bits[i] === 1);
+    return YAO[ben.n] ? nm + '　' + YAO[ben.n][i] : nm;
+  });
+  // 按实际文字高度安排卦辞和二维码，避免长爻辞遮挡后续内容。
+  g.font = '500 32px '+sans;
+  let textBottom = 610;
+  movingTexts.forEach(t => { textBottom = wrapText(g,t,rx,textBottom,W-120-rx,46,false) + 10; });
+  if (bian) textBottom = Math.max(textBottom + 20, 760) + 70;
+  const guaciLineY = Math.max(1010, textBottom + 70);
+  g.font = '500 42px '+serif;
+  const guaciEnd = wrapText(g,ben.guaci,120,guaciLineY+130,W-240,66,false);
+  const qrLineY = Math.max(1298, guaciEnd + 72);
+  const qrUnit = 8, qrQuiet = 4, qrSize = (SHARE_QR_ROWS.length + qrQuiet*2) * qrUnit;
+  const qrX = W - 120 - qrSize, qrY = qrLineY + 40;
+  const H = qrY + qrSize + 160;
+  c.width = W; c.height = H;
+  const cs = getComputedStyle(document.documentElement);
+  const v = n => cs.getPropertyValue(n).trim();
   g.fillStyle = v('--bg'); g.fillRect(0,0,W,H);
   g.fillStyle = v('--surface'); g.strokeStyle = v('--line'); g.lineWidth = 2;
   g.beginPath(); g.roundRect(60,60,W-120,H-120,28); g.fill(); g.stroke();
@@ -704,16 +754,11 @@ async function makeShare(){
     by += bh + gap;
   }
   // right column: moving lines
-  let ry = 560; const rx = 520;
+  let ry = 560;
   g.fillStyle = v('--muted'); g.font = '500 30px '+sans; g.fillText('动爻', rx, ry); ry += 50;
-  const mvIdx = a.moving.map((m,i)=>m?i:-1).filter(i=>i>=0);
   g.fillStyle = v('--fg'); g.font = '500 32px '+sans;
   if (!mvIdx.length){ g.fillText('六爻皆静', rx, ry); }
-  else mvIdx.forEach(i=>{
-    const nm = yaoName(i, a.bits[i] === 1);
-    const t = YAO[ben.n] ? nm + '　' + YAO[ben.n][i] : nm;
-    ry = wrapText(g, t, rx, ry, W-120-rx, 46) + 10;
-  });
+  else movingTexts.forEach(t=>{ ry = wrapText(g, t, rx, ry, W-120-rx, 46) + 10; });
   if (bian){
     ry = Math.max(ry + 20, 760);
     g.fillStyle = v('--muted'); g.font = '500 30px '+sans; g.fillText('变卦', rx, ry); ry += 70;
@@ -721,10 +766,20 @@ async function makeShare(){
   }
 
   // 卦辞
-  g.strokeStyle = v('--line'); g.beginPath(); g.moveTo(120, 1010); g.lineTo(W-120, 1010); g.stroke();
-  g.fillStyle = v('--muted'); g.font = '500 30px '+sans; g.fillText('卦辞', 120, 1066);
+  g.strokeStyle = v('--line'); g.beginPath(); g.moveTo(120, guaciLineY); g.lineTo(W-120, guaciLineY); g.stroke();
+  g.fillStyle = v('--muted'); g.font = '500 30px '+sans; g.fillText('卦辞', 120, guaciLineY+56);
   g.fillStyle = v('--fg'); g.font = '500 42px '+serif;
-  wrapText(g, ben.guaci, 120, 1140, W-240, 66);
+  wrapText(g, ben.guaci, 120, guaciLineY+130, W-240, 66);
+
+  // 二维码保留四格白边，即使深色主题也能稳定识别。
+  g.strokeStyle = v('--line'); g.beginPath(); g.moveTo(120, qrLineY); g.lineTo(W-120, qrLineY); g.stroke();
+  g.fillStyle = '#fff'; g.fillRect(qrX, qrY, qrSize, qrSize);
+  g.fillStyle = '#000';
+  SHARE_QR_ROWS.forEach((row,y)=>{
+    for (let x=0; x<row.length; x++) if (row[x] === '1') g.fillRect(qrX+(x+qrQuiet)*qrUnit, qrY+(y+qrQuiet)*qrUnit, qrUnit, qrUnit);
+  });
+  g.fillStyle = v('--accent'); g.font = '700 38px '+serif; g.fillText('六爻起卦', 120, qrY+108);
+  g.fillStyle = v('--muted'); g.font = '500 28px '+sans; g.fillText('长按识别二维码，体验摇卦', 120, qrY+160);
 
   g.fillStyle = v('--muted'); g.font = '400 26px '+sans; g.textAlign = 'center';
   g.fillText('仅作易学文化的学习与娱乐，不构成任何预测或决策依据', W/2, H-110);
